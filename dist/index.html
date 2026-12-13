@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Флеппи Бёрд бай Марк</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="locales.js" defer></script>
+  <script src="beat-detection.js" defer></script>
+  <script src="economy.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="game" aria-label="Флеппи Бёрд бай Марк">
+    <canvas width="360" height="640" aria-hidden="true"></canvas>
+    <div class="practice-hint" id="practice-hint" role="status" hidden></div>
+    <div class="currency">
+      <span id="currency-name" data-text="markda">Маркда</span>
+      <output id="markda-balance" aria-labelledby="currency-name">0</output>
+      <div class="reward-notices" id="reward-notices" aria-live="polite" aria-relevant="additions"></div>
+    </div>
+    <audio id="flight-music" preload="none"></audio>
+    <header class="hud" hidden>
+      <output id="score" data-label="score" aria-label="Счёт">0</output>
+      <div class="rhythm-hud" id="daily-hud" hidden>
+        <span data-text="dailyCourse">Трасса дня</span>
+      </div>
+      <div class="rhythm-hud" id="practice-hud" hidden>
+        <span data-text="practice">Тренировка</span>
+        <div class="practice-actions">
+          <button id="toggle-practice-speed" class="secondary" aria-label="Скорость: 100%">100%</button>
+          <button id="repeat-practice" class="secondary" data-text="practiceRestart">Сначала</button>
+          <button id="leave-practice" class="secondary" data-text="menu">Меню</button>
+        </div>
+      </div>
+      <div class="rhythm-hud" id="rhythm-hud" hidden>
+        <span data-text="flapOnBeat">Взмах в такт</span>
+        <span class="beat-light" id="beat-light" aria-hidden="true"></span>
+        <output id="rhythm-count" data-label="rhythmHits" aria-label="Точные взмахи"></output>
+      </div>
+    </header>
+    <section class="panel menu" id="menu" aria-labelledby="title">
+      <h1 id="title"><span data-text="title">Флеппи Бёрд</span><br><span class="title-credit" data-text="credit">бай Марк</span></h1>
+      <div class="menu-actions">
+        <button id="play" data-text="play">Играть</button>
+        <button class="secondary" id="play-daily" data-text="dailyCourse">Трасса дня</button>
+        <button class="secondary" id="play-rhythm" data-text="rhythmMode">Ритм-режим</button>
+        <button class="secondary" id="play-practice" data-text="practice">Тренировка</button>
+        <button class="secondary" id="open-quests" data-text="quests">Задания дня</button>
+        <button class="secondary" id="open-skins" data-text="skins">Скины</button>
+        <button class="secondary" id="open-shop" data-text="shop">Магазин</button>
+        <button class="secondary" id="open-settings" data-text="settings">Настройки</button>
+      </div>
+      <p class="controls" data-text="controls">Пробел, ↑ или касание</p>
+    </section>
+    <section class="menu-sheet" id="practice-picker" aria-labelledby="practice-title" hidden>
+      <h2 id="practice-title" data-text="practice">Тренировка</h2>
+      <div class="settings-field">
+        <label for="practice-exercise" data-text="practiceExercise">Упражнение</label>
+        <select id="practice-exercise" aria-describedby="practice-objective">
+          <option value="level" data-text="practiceLevel">Держи высоту</option>
+          <option value="steps" data-text="practiceSteps">Перепад высоты</option>
+          <option value="narrow" data-text="practiceNarrow">Узкая щель</option>
+        </select>
+        <small id="practice-objective"></small>
+      </div>
+      <div class="settings-field">
+        <label for="practice-speed" data-text="practiceSpeed">Скорость</label>
+        <select id="practice-speed">
+          <option value="1">100%</option>
+          <option value="0.75">75%</option>
+        </select>
+      </div>
+      <button id="start-practice" data-text="play">Играть</button>
+      <button class="sheet-back" id="close-practice" data-text="back">Назад</button>
+    </section>
+    <section class="panel menu" id="end-panel" aria-labelledby="end-title" hidden>
+      <h2 id="end-title" data-text="flightOver">Полёт окончен</h2>
+      <p id="result"></p>
+      <p id="skin-reward" role="status" hidden></p>
+      <p id="markda-reward" hidden></p>
+      <div class="menu-actions">
+        <button id="retry" data-text="retry">Ещё раз</button>
+        <button class="secondary" id="to-menu" data-text="menu">Меню</button>
+      </div>
+    </section>
+    <section class="menu-sheet" id="skins" aria-labelledby="skins-title" hidden>
+      <h2 id="skins-title" data-text="skins">Скины</h2>
+      <div class="skin-options" role="radiogroup" aria-labelledby="skins-title">
+        <label class="skin-option"><input type="radio" name="skin" value="classic" checked><span data-text="classic">Классика</span></label>
+        <label class="skin-option"><input type="radio" name="skin" value="aviator"><span data-text="aviator">Авиатор</span></label>
+        <label class="skin-option"><input type="radio" name="skin" value="scarf"><span data-text="scarf">Птица в шарфе</span></label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="owl" aria-labelledby="owl-name" aria-describedby="owl-goal" disabled>
+          <span><span id="owl-name" data-text="owl">Совёнок</span><small id="owl-goal"><span data-text="owlGoal">20 очков на среднем</span> · <output data-progress="owl">0 / 20</output></small></span>
+          <span class="skin-lock" data-text="skinLocked">Закрыто</span>
+        </label>
+        <label class="skin-option">
+          <input type="radio" name="skin" value="goldScarf" aria-labelledby="gold-scarf-name" aria-describedby="gold-scarf-goal" disabled>
+          <span><span id="gold-scarf-name" data-text="goldScarf">Золотой шарф</span><small id="gold-scarf-goal"><span data-text="goldScarfGoal">30 очков на сложном</span> · <output data-progress="goldScarf">0 / 30</output></small></span>
+          <span class="skin-lock" data-text="skinLocked">Закрыто</span>
+        </label>
+      </div>
+      <div class="color-picker">
+        <h3 id="color-title" data-text="birdColor">Цвет птицы</h3>
+        <div class="color-palette" role="radiogroup" aria-labelledby="color-title">
+          <input type="radio" name="bird-color" value="teal" data-label="teal" aria-label="Бирюзовый" title="Бирюзовый" checked>
+          <input type="radio" name="bird-color" value="blue" data-label="blue" aria-label="Голубой" title="Голубой">
+          <input type="radio" name="bird-color" value="lavender" data-label="lavender" aria-label="Сиреневый" title="Сиреневый">
+          <input type="radio" name="bird-color" value="berry" data-label="berry" aria-label="Малиновый" title="Малиновый">
+          <input type="radio" name="bird-color" value="coral" data-label="coral" aria-label="Коралловый" title="Коралловый">
+          <input type="radio" name="bird-color" value="gold" data-label="goldColor" aria-label="Золотой" title="Золотой">
+          <input type="radio" name="bird-color" value="lime" data-label="lime" aria-label="Лаймовый" title="Лаймовый">
+          <input type="radio" name="bird-color" value="cream" data-label="cream" aria-label="Кремовый" title="Кремовый">
+          <input type="radio" name="bird-color" value="neon" data-label="neon" aria-label="Неоновый" title="Неоновый" hidden>
+          <input type="radio" name="bird-color" value="sunset" data-label="sunset" aria-label="Закатный" title="Закатный" hidden>
+          <input type="radio" name="bird-color" value="ice" data-label="ice" aria-label="Ледяной" title="Ледяной" hidden>
+          <input type="radio" name="bird-color" value="jade" data-label="jade" aria-label="Нефритовый" title="Нефритовый" hidden>
+        </div>
+      </div>
+      <div class="collection-progress">
+        <strong data-text="colorAchievements">Цвета за достижения</strong>
+        <small><span data-text="ice">Ледяной</span> · <span data-text="iceGoal">10 очков в обычном полёте</span> · <output data-progress="ice">0 / 10</output></small>
+        <small><span data-text="jade">Нефритовый</span> · <span data-text="jadeGoal">10 очков на Трассе дня</span> · <output data-progress="jade">0 / 10</output></small>
+      </div>
+      <button class="sheet-back" id="close-skins" data-text="back">Назад</button>
+    </section>
+    <section class="menu-sheet" id="quests" aria-labelledby="quests-title" hidden>
+      <h2 id="quests-title" data-text="quests">Задания дня</h2>
+      <div id="quest-list" class="quest-list"></div>
+      <button class="sheet-back" id="close-quests" data-text="back">Назад</button>
+    </section>
+    <section class="menu-sheet" id="shop" aria-labelledby="shop-title" hidden>
+      <h2 id="shop-title" data-text="shop">Магазин</h2>
+      <div id="shop-items"></div>
+      <button class="sheet-back" id="close-shop" data-text="back">Назад</button>
+    </section>
+    <section class="menu-sheet" id="rhythm-picker" aria-labelledby="rhythm-title" hidden>
+      <h2 id="rhythm-title" data-text="rhythmMode">Ритм-режим</h2>
+      <div class="settings-field">
+        <label for="rhythm-song" data-text="rhythmSong">Трек</label>
+        <select id="rhythm-song">
+          <option value="visual" data-text="visualRhythm">Визуальный ритм</option>
+          <option value="eksponat">MIA BOYKA — ЭКСПОНАТ</option>
+          <option value="gaz">Zivert — GAZ</option>
+          <option value="phoenix">BEARWOLF — Феникс</option>
+          <option value="znak">Toxi$ &amp; Дора — ЗНАК</option>
+        </select>
+      </div>
+      <div class="settings-field" id="rhythm-file-field" hidden>
+        <label for="rhythm-file" data-text="chooseAudio">Выбери аудиофайл с устройства</label>
+        <input type="file" id="rhythm-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+        <output id="rhythm-file-status" role="status"></output>
+      </div>
+      <button id="start-rhythm" data-text="play">Играть</button>
+      <button class="sheet-back" id="close-rhythm" data-text="back">Назад</button>
+    </section>
+    <section class="menu-sheet" id="settings" aria-labelledby="settings-title" hidden>
+      <h2 id="settings-title" data-text="settings">Настройки</h2>
+      <div class="settings-field">
+        <div class="settings-row">
+          <label for="volume" data-text="volume">Громкость</label>
+          <output id="volume-value" for="volume">100%</output>
+        </div>
+        <input id="volume" type="range" min="0" max="100" value="100">
+      </div>
+      <label class="music-setting">
+        <input type="checkbox" id="classic-music" checked>
+        <span data-text="classicMusic">Музыка в обычном режиме</span>
+      </label>
+      <div class="settings-field">
+        <label for="classic-track" data-text="rhythmSong">Трек</label>
+        <select id="classic-track" aria-describedby="classic-track-hint">
+          <option value="loop" data-text="classicLoop">Мелодия игры</option>
+        </select>
+        <small id="classic-track-hint" data-text="classicTrackHint">Треки из ритм-режима появятся здесь после выбора файла.</small>
+      </div>
+      <div class="settings-field">
+        <label for="language" data-text="language">Язык</label>
+        <select id="language">
+          <option value="ru" lang="ru">Русский</option>
+          <option value="en" lang="en">English</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+          <option value="es" lang="es">Español</option>
+          <option value="uk" lang="uk">Українська</option>
+        </select>
+      </div>
+      <div class="settings-field">
+        <label for="difficulty" data-text="difficulty">Сложность</label>
+        <select id="difficulty">
+          <option value="easy" data-text="easy">Лёгкий</option>
+          <option value="medium" data-text="medium" selected>Средний</option>
+          <option value="hard" data-text="hard">Сложный</option>
+        </select>
+      </div>
+      <div class="settings-row record-row">
+        <span><span data-text="best">Рекорд</span> <output id="best" data-label="best" aria-label="Рекорд">0</output></span>
+        <button class="secondary" id="reset-best" data-text="reset" disabled>Сбросить</button>
+      </div>
+      <button class="sheet-back" id="close-settings" data-text="back">Назад</button>
+    </section>
+    <button type="button" class="sound" id="sound" aria-pressed="true">
+      <span data-text="sound">Звук</span> <span id="sound-state" aria-hidden="true">вкл.</span>
+    </button>
+  </main>
+</body>
+</html>
