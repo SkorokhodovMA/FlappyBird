@@ -159,7 +159,17 @@ button:focus-visible { outline: 3px solid #fff6e8; outline-offset: 3px; }
 }
 #menu .menu-actions button { padding-inline: .6rem; }
 #menu #play, #menu #open-settings { grid-column: span 2; }
-#menu { top: 9%; }
+#menu { top: 9%; bottom: 8%; overflow: auto; scrollbar-width: thin; touch-action: pan-y; }
+.community-actions {
+  display: grid;
+  width: min(100%, 19rem);
+  margin: .65rem auto 0;
+  gap: .35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.community-actions button { font-size: .82rem; padding: .5rem .35rem; }
+.community-actions #open-max-channel { grid-column: span 2; }
+.community-status { font-size: .8rem; margin: .35rem 0; }
 .secondary {
   background: #352546;
   color: #fff6e8;
@@ -168,6 +178,7 @@ button:focus-visible { outline: 3px solid #fff6e8; outline-offset: 3px; }
 button:disabled { opacity: .55; cursor: default; }
 #end-panel { top: 18%; }
 #result { text-shadow: 0 2px 5px #221939; }
+.share-status { font-size: .85rem; text-shadow: 0 2px 5px #221939; }
 #skin-reward, #markda-reward { color: #ffd484; font-weight: 750; text-shadow: 0 2px 5px #221939; }
 #markda-reward { margin-block: .35rem .65rem; }
 
@@ -278,3 +289,6 @@ button:disabled { opacity: .55; cursor: default; }
   padding: .45em .8em;
 }
 .sound[aria-pressed="true"] { background: #ffd484; color: #29203e; }
+
+.player-progress { margin: .25rem 0 .5rem; color: #ffe1a0; font-size: .8rem; line-height: 1.4; }
+#menu .player-progress { text-shadow: 0 1px 4px #221939; }

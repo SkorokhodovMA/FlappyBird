@@ -41,6 +41,7 @@
     </header>
     <section class="panel menu" id="menu" aria-labelledby="title">
       <h1 id="title"><span data-text="title">Флеппи Бёрд</span><br><span class="title-credit" data-text="credit">бай Марк</span></h1>
+      <p id="player-progress" class="player-progress"></p>
       <div class="menu-actions">
         <button id="play" data-text="play">Играть</button>
         <button class="secondary" id="play-daily" data-text="dailyCourse">Трасса дня</button>
@@ -51,6 +52,12 @@
         <button class="secondary" id="open-shop" data-text="shop">Магазин</button>
         <button class="secondary" id="open-settings" data-text="settings">Настройки</button>
       </div>
+      <div class="community-actions">
+        <button class="secondary" id="suggest-idea" data-text="suggestIdea">Предложить идею</button>
+        <button class="secondary" id="report-bug" data-text="reportBug">Сообщить об ошибке</button>
+        <button class="secondary" id="open-max-channel" data-text="maxChannel">Канал игры в MAX</button>
+      </div>
+      <p id="community-status" class="community-status" role="status" hidden></p>
       <p class="controls" data-text="controls">Пробел, ↑ или касание</p>
     </section>
     <section class="menu-sheet" id="practice-picker" aria-labelledby="practice-title" hidden>
@@ -81,8 +88,10 @@
       <p id="markda-reward" hidden></p>
       <div class="menu-actions">
         <button id="retry" data-text="retry">Ещё раз</button>
+        <button class="secondary" id="share-record" data-text="shareRecord">Поделиться рекордом</button>
         <button class="secondary" id="to-menu" data-text="menu">Меню</button>
       </div>
+      <p id="share-status" class="share-status" role="status" hidden></p>
     </section>
     <section class="menu-sheet" id="skins" aria-labelledby="skins-title" hidden>
       <h2 id="skins-title" data-text="skins">Скины</h2>
@@ -116,9 +125,12 @@
           <input type="radio" name="bird-color" value="sunset" data-label="sunset" aria-label="Закатный" title="Закатный" hidden>
           <input type="radio" name="bird-color" value="ice" data-label="ice" aria-label="Ледяной" title="Ледяной" hidden>
           <input type="radio" name="bird-color" value="jade" data-label="jade" aria-label="Нефритовый" title="Нефритовый" hidden>
+          <input type="radio" name="bird-color" value="dragon" data-label="dragon" aria-label="Птица-дракон" title="Птица-дракон" hidden>
+          <input type="radio" name="bird-color" value="legendary" data-label="legendary" aria-label="Легендарная золотая птица" title="Легендарная золотая птица" hidden>
         </div>
       </div>
       <div class="collection-progress">
+        <strong id="collection-total"></strong>
         <strong data-text="colorAchievements">Цвета за достижения</strong>
         <small><span data-text="ice">Ледяной</span> · <span data-text="iceGoal">10 очков в обычном полёте</span> · <output data-progress="ice">0 / 10</output></small>
         <small><span data-text="jade">Нефритовый</span> · <span data-text="jadeGoal">10 очков на Трассе дня</span> · <output data-progress="jade">0 / 10</output></small>
@@ -132,6 +144,7 @@
     </section>
     <section class="menu-sheet" id="shop" aria-labelledby="shop-title" hidden>
       <h2 id="shop-title" data-text="shop">Магазин</h2>
+      <p id="shop-progress" class="player-progress"></p>
       <div id="shop-items"></div>
       <button class="sheet-back" id="close-shop" data-text="back">Назад</button>
     </section>

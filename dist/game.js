@@ -20,10 +20,18 @@ const settings = {
   step: 1 / 120,
 };
 
+// Set the public game URL when the game is published.
+const publicGameUrl = "";
+const communityUrls = {
+  "suggest-idea": "https://forms.yandex.ru/u/6b26255a97a3770a3f1ea51c",
+  "report-bug": "https://forms.yandex.ru/u/6b26275f974ab2fb41de97f5",
+  "open-max-channel": "https://max.ru/join/YHy85Y-nIhaMbjEKeGM4InZQXGe9UjU6pgj3_PdMUJ8",
+};
+
 const difficulties = {
-  easy: { speed: 120, speedIncrease: 7, gap: 175, minimumGap: 130, maxGapChange: 65, markdaReward: 2 },
-  medium: { speed: 145, speedIncrease: 10, gap: 145, minimumGap: 100, maxGapChange: 85, markdaReward: 3 },
-  hard: { speed: 175, speedIncrease: 13, gap: 125, minimumGap: 80, maxGapChange: 105, markdaReward: 4 },
+  easy: { speed: 120, speedIncrease: 7, gap: 175, minimumGap: 130, maxGapChange: 65, markdaReward: 1 },
+  medium: { speed: 145, speedIncrease: 10, gap: 145, minimumGap: 100, maxGapChange: 85, markdaReward: 1 },
+  hard: { speed: 175, speedIncrease: 13, gap: 125, minimumGap: 80, maxGapChange: 105, markdaReward: 2 },
 };
 
 const birdColors = {
@@ -38,6 +46,8 @@ const birdColors = {
   neon: { tail: "#6743a7", outline: "#352060", body: "#d75bff", belly: "#ffe5ff", wing: "#853ed1", feather: "#b959ec" },
   sunset: { tail: "#963729", outline: "#542539", body: "#ff6542", belly: "#ffd77b", wing: "#bb324f", feather: "#ec5256" },
   ice: { tail: "#376585", outline: "#243d60", body: "#bdeffa", belly: "#f4fbff", wing: "#5ea6cb", feather: "#83c8e8" },
+  dragon: { tail: "#6d254c", outline: "#321c43", body: "#b34b7a", belly: "#ffd591", wing: "#6c3c96", feather: "#eb89a8" },
+  legendary: { tail: "#a86b16", outline: "#6d4114", body: "#ffdb4a", belly: "#fff9c8", wing: "#e6a027", feather: "#fff09b" },
   jade: { tail: "#205945", outline: "#173d35", body: "#49cd82", belly: "#c8f6a5", wing: "#268b63", feather: "#3dac72" },
 };
 
@@ -64,6 +74,11 @@ const landscapes = {
     sky: ["#091329", "#23205b", "#514584", "#8a628d"],
     moon: "#fbdfa9", glow: "#b6b6ff38", far: "#354276", lit: "#ffc86b", near: "#1a2445",
     ground: "#101a32", rim: "#c4abf4", marks: "#414976",
+  },
+  space: {
+    sky: ["#080b26", "#21175b", "#542b83", "#8a568d"],
+    moon: "#b2eaff", glow: "#68bdff38", far: "#433e81", lit: "#a093e8", near: "#191943",
+    ground: "#171633", rim: "#a5c4ff", marks: "#43447d",
   },
   snow: {
     sky: ["#28375f", "#527fac", "#9fccdd", "#f2e8e9"],
@@ -144,6 +159,9 @@ const questList = document.querySelector("#quest-list");
 const collectionProgress = document.querySelectorAll("[data-progress]");
 const playRhythm = document.querySelector("#play-rhythm");
 const retry = document.querySelector("#retry");
+const shareRecord = document.querySelector("#share-record");
+const shareStatus = document.querySelector("#share-status");
+const communityStatus = document.querySelector("#community-status");
 const toMenu = document.querySelector("#to-menu");
 const openSettings = document.querySelector("#open-settings");
 const closeSettings = document.querySelector("#close-settings");
@@ -173,6 +191,7 @@ let rhythmMode = false;
 let practiceMode = false;
 const practiceHistory = [];
 let dailyDate = "";
+let runDate = "";
 let dailySeed = 0;
 const dailyBests = new Map();
 let rhythmTrack = null;
@@ -241,6 +260,7 @@ function loadPreferences() {
     accessory: wallet.owned.includes(saved?.accessory) && shopCatalog[saved.accessory]?.type === "accessory"
       ? saved.accessory : "",
     theme: wallet.owned.includes(saved?.theme) && shopCatalog[saved.theme]?.type === "theme" ? saved.theme : "",
+    trail: wallet.owned.includes(saved?.trail) && shopCatalog[saved.trail]?.type === "trail" ? saved.trail : "",
     skin: canUseSkin ? saved.skin : "classic",
     unlockedSkins,
     language: Object.hasOwn(languages, saved?.language) ? saved.language : "ru",
@@ -291,6 +311,7 @@ function applyLanguage() {
   syncVolume();
   syncRhythmPicker();
   syncPracticeOptions();
+  syncWallet();
   if (state === "shop") renderShop();
   if (state === "quests") renderQuests();
 }
@@ -321,6 +342,7 @@ function showMenu(focusTarget) {
   shopPanel.hidden = true;
   questsPanel.hidden = true;
   menu.hidden = false;
+  communityStatus.hidden = true;
   focusTarget.focus();
 }
 
@@ -339,6 +361,15 @@ function syncRhythmPicker() {
 
 function syncWallet() {
   balance.value = wallet.balance;
+  const strings = languages[preferences.language];
+  const days = activeDays(wallet);
+  const rank = rankDays.filter(day => days >= day).length - 1;
+  const collected = wallet.owned.length + preferences.unlockedSkins.length;
+  const total = Object.keys(shopCatalog).length + Object.keys(skinGoals).length;
+  const progress = `${strings.rankNames[rank]} · ${strings.activeDays}: ${days} · ${days * 10} XP`;
+  document.querySelector("#player-progress").textContent = progress;
+  document.querySelector("#shop-progress").textContent = `${strings.collection}: ${collected}/${total} (${Math.round(100 * collected / total)}%) · ${progress}`;
+  document.querySelector("#collection-total").textContent = `${strings.collection}: ${collected}/${total} (${Math.round(100 * collected / total)}%)`;
   for (const option of colorOptions) {
     option.hidden = Object.hasOwn(shopCatalog, option.value) && !wallet.owned.includes(option.value);
     option.checked = option.value === preferences.color;
@@ -382,7 +413,7 @@ function useShopItem(id) {
 function renderShop() {
   const strings = languages[preferences.language];
   shopItems.replaceChildren();
-  for (const [type, label] of [["color", "colorGroup"], ["accessory", "accessoryGroup"], ["theme", "themeGroup"]]) {
+  for (const [type, label] of [["color", "colorGroup"], ["accessory", "accessoryGroup"], ["theme", "themeGroup"], ["trail", "trailGroup"]]) {
     const section = document.createElement("section");
     section.className = "shop-group";
     const heading = document.createElement("h3");
@@ -400,15 +431,25 @@ function renderShop() {
         goal.textContent = `${strings[item.goal]} · ${wallet.progress[id] ?? 0} / ${colorGoals[id]}`;
         text.append(goal);
       }
+      if (!owned && item.day) {
+        const unlock = document.createElement("small");
+        unlock.textContent = item.achievement ? strings[item.achievement] : `${strings.unlockDay} ${item.day}`;
+        text.append(unlock);
+        if (["rainbow", "diamond", "space", "dragon", "legendary"].includes(id)) {
+          const hint = document.createElement("small");
+          hint.textContent = strings[id + "Hint"];
+          text.append(hint);
+        }
+      }
       const equipped = preferences[type] === id;
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.shopItem = id;
       button.textContent = owned
         ? equipped ? strings[type === "color" ? "equipped" : "unequip"] : strings.equip
-        : item.goal ? strings.skinLocked : `${strings.buy} · ${item.price}`;
+        : !item.price ? strings.skinLocked : `${strings.buy} · ${item.price}`;
       button.setAttribute("aria-label", `${strings[id]} — ${button.textContent}`);
-      button.disabled = owned ? equipped && type === "color" : !item.price || wallet.balance < item.price;
+      button.disabled = owned ? equipped && type === "color" : !canBuyShopItem(wallet, id);
       button.addEventListener("click", () => useShopItem(id));
       row.append(text, button);
       section.append(row);
@@ -421,29 +462,50 @@ function todayUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function appendProgressCard(titleText, value, target, statusText) {
+  const card = document.createElement("section");
+  card.className = "quest-card";
+  const title = document.createElement("p");
+  title.textContent = titleText;
+  const progress = document.createElement("progress");
+  progress.max = target;
+  progress.value = Math.min(value, target);
+  progress.setAttribute("aria-label", titleText);
+  const status = document.createElement("small");
+  status.textContent = statusText;
+  card.append(title, progress, status);
+  questList.append(card);
+}
+
 function renderQuests() {
   const strings = languages[preferences.language];
   const day = todayUtc();
   questList.replaceChildren();
-  for (const [mode, quest] of Object.entries(dailyQuests)) {
-    const value = wallet.progress[`${day}:${mode}`] ?? 0;
+  const hint = document.createElement("small");
+  hint.textContent = strings.activeDayHint;
+  questList.append(hint);
+  const days = activeDays(wallet);
+  const next = rankDays.find(target => target > days);
+  appendProgressCard(strings.rankNames[rankDays.filter(target => days >= target).length - 1],
+    days, next ?? 30, `${strings.activeDays}: ${days} · ${days * 10} XP · ${strings.progressGoal} 30`);
+  for (const mode of Object.keys(dailyQuests)) {
+    const quest = dailyQuest(mode, day);
+    const value = questValue(wallet, mode, day);
+    const earned = wallet.rewards[`${day}:${mode}`] ?? 0;
     const complete = Boolean(wallet.rewards[`${day}:quest-${mode}`]);
-    const card = document.createElement("section");
-    card.className = "quest-card";
-    const title = document.createElement("p");
-    title.textContent = strings[quest.label];
-    const progress = document.createElement("progress");
-    progress.max = quest.target;
-    progress.value = value;
-    progress.setAttribute("aria-label", title.textContent);
-    const status = document.createElement("small");
-    const current = mode === "rhythm"
-      ? value >= 2 ? strings.silver : value === 1 ? strings.bronze : "—"
-      : `${value} / ${quest.target}`;
-    status.textContent = complete ? `${strings.questComplete} · +${quest.reward} ${strings.markda}`
-      : `${current} · +${quest.reward} ${strings.markda}`;
-    card.append(title, progress, status);
-    questList.append(card);
+    appendProgressCard(strings[quest.label], value, quest.target,
+      `${complete ? strings.questComplete : Math.min(value, quest.target) + " / " + quest.target} · +1 ${strings.markda} · ${strings.dailyEarnings} ${earned}/5`);
+  }
+  const weekly = weeklyQuest(wallet, day);
+  appendProgressCard(`${strings.weeklyQuest} · ${strings[weekly.label]}`, weekly.value, weekly.target,
+    `${Math.min(weekly.value, weekly.target)} / ${weekly.target} · +${weekly.reward} ${strings.markda}`);
+  const heading = document.createElement("h3");
+  heading.textContent = strings.achievements;
+  questList.append(heading);
+  const achievements = [...playerAchievements(wallet), { label: "achievementLegend", value: wallet.owned.length + preferences.unlockedSkins.length, target: Object.keys(shopCatalog).length + Object.keys(skinGoals).length }];
+  for (const achievement of achievements) {
+    appendProgressCard(strings[achievement.label], achievement.value, achievement.target,
+      achievement.value >= achievement.target ? strings.questComplete : `${achievement.value} / ${achievement.target}`);
   }
 }
 
@@ -462,16 +524,15 @@ function rewardPass() {
   let unlocked = false;
   let questAmount = 0;
   const reward = dailyDate ? "jade" : "ice";
-  const day = dailyDate || todayUtc();
+  const day = runDate;
   const mode = dailyDate ? "daily" : "classic";
   changeWallet(current => {
-    if (score % 5 === 0) {
-      amount = dailyDate
-        ? creditMarkda(current, 5, `${dailyDate}:daily`)
-        : creditMarkda(current, course.markdaReward);
-    }
-    const quest = advanceDailyQuest(current, mode, day, score);
-    questAmount = quest.amount;
+    const cumulative = (current.days[day]?.[mode] ?? 0) + 1;
+    const markda = dailyDate ? (cumulative <= 5 ? 1 : 0)
+      : cumulative % 5 === 0 ? course.markdaReward : 0;
+    const result = updateProgression(current, mode, day, score, markda, !dailyDate && score > best);
+    amount = result.amount;
+    questAmount = result.questAmount + result.weeklyAmount;
     runMarkda += amount + questAmount;
     let progress = recordProgress(current, reward, score, colorGoals[reward]);
     if (!dailyDate) {
@@ -483,7 +544,7 @@ function rewardPass() {
     }
     unlocked = score >= colorGoals[reward] && !current.owned.includes(reward);
     if (unlocked) current.owned.push(reward);
-    return Boolean(amount || unlocked || progress || quest.progressed || questAmount);
+    return true;
   });
   const strings = languages[preferences.language];
   if (amount) showRewardNotice(`+${amount} ${strings.markda}`, "markda");
@@ -678,7 +739,8 @@ function start(useRhythm = rhythmMode, useDaily = Boolean(dailyDate), usePractic
   music.pause();
   state = "playing";
   rhythmMode = useRhythm;
-  dailyDate = useDaily && !rhythmMode ? todayUtc() : "";
+  runDate = todayUtc();
+  dailyDate = useDaily && !rhythmMode ? runDate : "";
   practiceMode = usePractice && !rhythmMode && !dailyDate;
   practiceHistory.length = 0;
   practiceHint.hidden = true;
@@ -759,15 +821,16 @@ function showResults(completed) {
     : medalScore >= bronze ? strings.bronze
     : "";
   if (rhythmMode && completed && medal) {
-    const day = todayUtc();
+    const day = runDate;
     const target = medalScore >= platinum ? 5 : medalScore >= gold ? 4 : medalScore >= silver ? 2 : 1;
     let questAmount = 0;
     changeWallet(current => {
-      const amount = creditMarkda(current, target, `${day}:rhythm`);
-      const quest = advanceDailyQuest(current, "rhythm", day, medalScore >= silver ? 2 : 1);
-      questAmount = quest.amount;
-      runMarkda += amount + questAmount;
-      return Boolean(amount || quest.progressed || questAmount);
+      const medalRank = medalScore >= platinum ? 4 : medalScore >= gold ? 3 : medalScore >= silver ? 2 : 1;
+      const due = Math.max(0, target - (current.rewards[`${day}:rhythm`] ?? 0));
+      const reward = updateProgression(current, "rhythm", day, medalRank, due);
+      questAmount = reward.questAmount + reward.weeklyAmount;
+      runMarkda += reward.amount + questAmount;
+      return true;
     });
     if (questAmount) showRewardNotice(`${strings.questComplete} · +${questAmount} ${strings.markda}`, "achievement");
   }
@@ -778,6 +841,8 @@ function showResults(completed) {
       : practiceMode ? [strings.practice, `${strings.score} ${score}`]
         : [`${strings.score} ${score}`, `${strings.best} ${best}`];
   result.textContent = [...details, medal].filter(Boolean).join(" · ");
+  shareRecord.hidden = practiceMode || rhythmMode;
+  shareStatus.hidden = true;
   skinReward.hidden = !earnedSkin;
   skinReward.textContent = earnedSkin ? `${strings.skinUnlocked} — ${strings[earnedSkin]}` : "";
   markdaReward.hidden = !runMarkda;
@@ -838,6 +903,7 @@ function unlockEarnedSkin() {
     earnedSkin = skin;
     savePreferences();
     syncSkinOptions();
+    syncWallet();
     const strings = languages[preferences.language];
     showRewardNotice(`${strings.skinUnlocked} — ${strings[skin]}`, "achievement");
   }
@@ -1017,6 +1083,10 @@ function drawAccessory() {
     polygon("#9b5b2f", [[-11, -20], [-5, -16], [0, -23], [5, -16], [11, -20], [8, -9], [-8, -9]]);
     polygon("#ffd361", [[-9, -18], [-4, -14], [0, -20], [5, -14], [9, -18], [7, -11], [-7, -11]]);
     ellipse(0, -14, 1.55, 1.5, 0, "#ea647e");
+  } else if (preferences.accessory === "diamond") {
+    polygon("#16668a", [[-11,-16],[-6,-24],[6,-24],[11,-16],[0,-9]]);
+    polygon("#99efff", [[-9,-16],[-5,-22],[5,-22],[9,-16],[0,-11]]);
+    polygon("#eaffff", [[-5,-22],[0,-16],[5,-22]]);
   } else if (preferences.accessory === "headphones") {
     ctx.strokeStyle = "#2b2146";
     ctx.lineWidth = 2.5;
@@ -1042,6 +1112,14 @@ function drawBird() {
   const wingAngle = falling ? 0.5 : Math.sin(time * (idle ? 9 : 24)) * 0.48;
   ctx.save();
   ctx.translate(x, y);
+  if (preferences.trail) {
+    const colors = preferences.trail === "rainbow" ? ["#ff7598", "#ffcb68", "#8ff0a2", "#79caff", "#b9a0ff"] : ["#ffdc69", "#ff8655", "#f54265"];
+    for (let i = 0; i < 11; i++) {
+      ctx.globalAlpha = (11 - i) / 14;
+      ellipse(-20 - i * 5, Math.sin(time * 6 - i * .6) * 5, 4 - i * .18, 2.5, 0, colors[i % colors.length]);
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.rotate(angle);
   if (skinPreview) ctx.scale(2.65, 2.65);
   polygon(look.tail, [[-8, 1], [-23, -7], [-20, 1], [-25, 6], [-8, 6]]);
@@ -1054,6 +1132,14 @@ function drawBird() {
   ellipse(-7, 2, 9, 4, wingAngle, look.wing);
   ellipse(-7, 1, 7.5, 2.6, wingAngle, look.feather);
   drawSkin(look);
+  if (preferences.color === "dragon") {
+    polygon("#e1b16e", [[-11,-7],[-12,-19],[-4,-9]]);
+    polygon("#e1b16e", [[2,-9],[8,-18],[10,-7]]);
+  }
+  if (preferences.color === "legendary") {
+    ellipse(-4, -4, 3, 1.5, -.25, "#fffbdc");
+    ellipse(2, -7, 1.2, 1.2, 0, "#ffffff");
+  }
   drawAccessory();
   ctx.restore();
 }
@@ -1162,6 +1248,16 @@ game.addEventListener("pointerdown", (event) => {
   if (event.button === 0 && event.isPrimary && !event.target.closest("button, select, label, input")) act();
 });
 play.addEventListener("click", act);
+for (const [id, url] of Object.entries(communityUrls)) {
+  document.getElementById(id).addEventListener("click", () => {
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    communityStatus.textContent = languages[preferences.language].communityUnavailable;
+    communityStatus.hidden = false;
+  });
+}
 playDaily.addEventListener("click", () => {
   start(false, true, false);
   act();
@@ -1267,6 +1363,30 @@ startRhythm.addEventListener("click", () => {
 });
 closeRhythm.addEventListener("click", () => showMenu(playRhythm));
 retry.addEventListener("click", act);
+shareRecord.addEventListener("click", async () => {
+  const strings = languages[preferences.language];
+  const title = `${strings.title} ${strings.credit}`;
+  const record = dailyDate ? loadDailyBest(dailyDate) : best;
+  const mode = dailyDate ? `${strings.dailyCourse} (${dailyDate})` : title;
+  const text = `${mode} — ${strings.shareMessage.replace("{record}", record)}`;
+  const url = publicGameUrl || (/^https?:$/.test(location.protocol) && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? location.href : "");
+  const message = [text, url].filter(Boolean).join("\n");
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, ...(url ? { url } : {}) });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(message);
+    shareStatus.textContent = url ? strings.shareCopied : strings.shareCopiedLocal;
+    shareStatus.hidden = false;
+  } catch {
+    window.prompt(strings.shareCopyPrompt, message);
+  }
+});
 toMenu.addEventListener("click", () => showMenu(play));
 openSettings.addEventListener("click", () => {
   state = "settings";
