@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Флеппи Бёрд бай Марк</title>
   <link rel="stylesheet" href="style.css">
-  <script src="locales.js" defer></script>
+  <script src="locales.js?v=2026.12.19-music" defer></script>
   <script src="beat-detection.js" defer></script>
   <script src="economy.js" defer></script>
-  <script src="analytics.js?v=2026.12.19-analytics" defer></script>
-  <script src="game.js?v=2026.12.19-analytics" defer></script>
+  <script src="analytics.js?v=2026.12.19-music" defer></script>
+  <script src="game.js?v=2026.12.19-music" defer></script>
 </head>
 <body>
   <main class="game" aria-label="Флеппи Бёрд бай Марк">
@@ -155,10 +155,12 @@
         <label for="rhythm-song" data-text="rhythmSong">Трек</label>
         <select id="rhythm-song">
           <option value="visual" data-text="visualRhythm">Визуальный ритм</option>
-          <option value="eksponat">MIA BOYKA — ЭКСПОНАТ</option>
+          <option value="eksponat" selected>MIA BOYKA — ЭКСПОНАТ</option>
           <option value="gaz">Zivert — GAZ</option>
           <option value="phoenix">BEARWOLF — Феникс</option>
-          <option value="znak">Toxi$ &amp; Дора — ЗНАК</option>
+          <option value="doradura">Дора — Дорадура</option>
+          <option value="custom" data-text="customTrack">Свой трек</option>
+          <option value="znak" hidden>Toxi$ &amp; Дора — ЗНАК</option>
         </select>
       </div>
       <div class="settings-field" id="rhythm-file-field" hidden>
@@ -187,7 +189,7 @@
         <select id="classic-track" aria-describedby="classic-track-hint">
           <option value="loop" data-text="classicLoop">Мелодия игры</option>
         </select>
-        <small id="classic-track-hint" data-text="classicTrackHint">Треки из ритм-режима появятся здесь после выбора файла.</small>
+        <small id="classic-track-hint" data-text="classicTrackHint">Можно выбрать готовый трек или добавить свой в ритм-режиме.</small>
       </div>
       <div class="settings-field">
         <label for="language" data-text="language">Язык</label>

@@ -106,6 +106,21 @@ const visualChart = {
   duration: 56 * rhythmInterval,
   beats: Array.from({ length: 55 }, (_, index) => (index + 1) * rhythmInterval),
 };
+// Beat charts were measured from the bundled recordings with analyzeRhythm.
+const bundledTracks = new Map([
+  ["eksponat", bundledTrack("eksponat.m4a", 4.40311865, 0.547, 52)],
+  ["gaz", bundledTrack("gaz.mp3", 4.08797884, 0.4975, 57)],
+  ["phoenix", bundledTrack("phoenix.mp3", 4.25067157, 0.521, 55)],
+  ["doradura", bundledTrack("doradura.mp3", 4.48622492, 0.501, 57)],
+]);
+
+function bundledTrack(file, start, interval, count) {
+  return {
+    url: `audio/${file}`, start, duration: 29,
+    beats: Array.from({ length: count }, (_, index) => (index + 1) * interval),
+  };
+}
+
 const crashGravity = 1700;
 const crashMinimumTime = 0.45;
 const shakeDuration = 0.27;
@@ -350,14 +365,19 @@ function showMenu(focusTarget) {
 function syncRhythmPicker() {
   const key = rhythmSong.value;
   const strings = languages[preferences.language];
-  const track = importedTracks.get(key);
-  rhythmFileField.hidden = key === "visual";
+  const track = getTrack(key);
+  rhythmSong.querySelector('[value="znak"]').hidden = !importedTracks.has("znak");
+  rhythmFileField.hidden = key === "visual" || bundledTracks.has(key);
   startRhythm.disabled = key !== "visual" && (!track || pendingImport === key);
   rhythmFile.disabled = pendingImport === key;
   rhythmFileStatus.value = pendingImport === key ? strings.audioAnalyzing
     : importError === key ? strings.audioError
     : track && !track.saved ? `${track.name} · ${strings.audioUnsaved}`
     : track?.name ?? strings.audioLocal;
+}
+
+function getTrack(key) {
+  return importedTracks.get(key) ?? bundledTracks.get(key);
 }
 
 function syncWallet() {
@@ -593,9 +613,10 @@ async function restoreTracks() {
 
 function syncClassicTrack() {
   for (const option of classicTrack.options) {
-    option.disabled = option.value !== "loop" && !importedTracks.has(option.value);
+    option.disabled = option.value !== "loop" && !getTrack(option.value);
+    if (option.value === "znak") option.hidden = option.disabled;
   }
-  classicTrack.value = importedTracks.has(preferences.classicTrack) ? preferences.classicTrack : "loop";
+  classicTrack.value = getTrack(preferences.classicTrack) ? preferences.classicTrack : "loop";
   classicTrack.disabled = !preferences.classicMusic;
 }
 
@@ -635,7 +656,7 @@ async function importRhythmFile(file) {
 function startMusic(resume = false) {
   const track = rhythmMode ? rhythmTrack : null;
   if (rhythmMode ? !track : !preferences.classicMusic) return;
-  const song = rhythmMode ? track : importedTracks.get(preferences.classicTrack);
+  const song = rhythmMode ? track : getTrack(preferences.classicTrack);
   const source = song?.url ?? "audio/classic-loop.wav";
   if (!resume) {
     if (music.getAttribute("src") !== source) music.src = source;
@@ -1361,7 +1382,7 @@ rhythmSong.addEventListener("change", () => {
 });
 rhythmFile.addEventListener("change", () => importRhythmFile(rhythmFile.files[0]));
 startRhythm.addEventListener("click", () => {
-  rhythmTrack = importedTracks.get(rhythmSong.value) ?? null;
+  rhythmTrack = getTrack(rhythmSong.value) ?? null;
   start(true);
   playJump();
 });
