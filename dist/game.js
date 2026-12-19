@@ -322,6 +322,7 @@ function syncRecord() {
 }
 
 function showMenu(focusTarget) {
+  gameAnalytics.finish("menu");
   state = "ready";
   rhythmMode = false;
   practiceMode = false;
@@ -742,6 +743,7 @@ function start(useRhythm = rhythmMode, useDaily = Boolean(dailyDate), usePractic
   runDate = todayUtc();
   dailyDate = useDaily && !rhythmMode ? runDate : "";
   practiceMode = usePractice && !rhythmMode && !dailyDate;
+  gameAnalytics.start(rhythmMode ? "rhythm" : dailyDate ? "daily" : practiceMode ? "practice" : "classic");
   practiceHistory.length = 0;
   practiceHint.hidden = true;
   if (dailyDate) dailySeed = Number(dailyDate.replaceAll("-", ""));
@@ -784,6 +786,7 @@ function start(useRhythm = rhythmMode, useDaily = Boolean(dailyDate), usePractic
 }
 
 function finish(completed = false, contact = null) {
+  gameAnalytics.finish(completed ? "completed" : "collision");
   music.pause();
   impact = contact && { ...contact, at: time };
   if (dailyDate && score > loadDailyBest(dailyDate)) {
@@ -1296,6 +1299,7 @@ function rememberPracticeFrame() {
 }
 
 function repeatCheckpoint() {
+  gameAnalytics.start("practice");
   const checkpoint = practiceHistory[0];
   ({ time, distance, birdY, velocity, score, obstacles } = checkpoint);
   practiceHistory.length = 0;
