@@ -21,7 +21,7 @@ const settings = {
 };
 
 // Set the public game URL when the game is published.
-const publicGameUrl = "";
+const publicGameUrl = "https://skorokhodovma.github.io/FlappyBird/";
 const communityUrls = {
   "suggest-idea": "https://forms.yandex.ru/u/6b26255a97a3770a3f1ea51c",
   "report-bug": "https://forms.yandex.ru/u/6b26275f974ab2fb41de97f5",
