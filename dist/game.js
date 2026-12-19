@@ -366,7 +366,6 @@ function syncRhythmPicker() {
   const key = rhythmSong.value;
   const strings = languages[preferences.language];
   const track = getTrack(key);
-  rhythmSong.querySelector('[value="znak"]').hidden = !importedTracks.has("znak");
   rhythmFileField.hidden = key === "visual" || bundledTracks.has(key);
   startRhythm.disabled = key !== "visual" && (!track || pendingImport === key);
   rhythmFile.disabled = pendingImport === key;
@@ -603,7 +602,7 @@ async function restoreTracks() {
   try {
     const records = await accessTrackStore("readonly", store => store.getAll());
     for (const record of records) {
-      if (!importedTracks.has(record.key)) setImportedTrack(record, true);
+      if (record.key !== "znak" && !importedTracks.has(record.key)) setImportedTrack(record, true);
     }
     syncRhythmPicker();
   } catch {
@@ -614,7 +613,6 @@ async function restoreTracks() {
 function syncClassicTrack() {
   for (const option of classicTrack.options) {
     option.disabled = option.value !== "loop" && !getTrack(option.value);
-    if (option.value === "znak") option.hidden = option.disabled;
   }
   classicTrack.value = getTrack(preferences.classicTrack) ? preferences.classicTrack : "loop";
   classicTrack.disabled = !preferences.classicMusic;
