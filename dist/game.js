@@ -22,6 +22,7 @@ const settings = {
 
 // Set the public game URL when the game is published.
 const publicGameUrl = "https://skorokhodovma.github.io/FlappyBird/";
+const maxBuild = document.documentElement.dataset.host === "max";
 const communityUrls = {
   "suggest-idea": "https://forms.yandex.ru/u/6b26255a97a3770a3f1ea51c",
   "report-bug": "https://forms.yandex.ru/u/6b26275f974ab2fb41de97f5",
@@ -107,7 +108,7 @@ const visualChart = {
   beats: Array.from({ length: 55 }, (_, index) => (index + 1) * rhythmInterval),
 };
 // Beat charts were measured from the bundled recordings with analyzeRhythm.
-const bundledTracks = new Map([
+const bundledTracks = new Map(maxBuild ? [] : [
   ["eksponat", bundledTrack("eksponat.m4a", 4.40311865, 0.547, 52)],
   ["gaz", bundledTrack("gaz.mp3", 4.08797884, 0.4975, 57)],
   ["phoenix", bundledTrack("phoenix.mp3", 4.25067157, 0.521, 55)],
@@ -338,6 +339,7 @@ function syncRecord() {
 
 function showMenu(focusTarget) {
   gameAnalytics.finish("menu");
+  hud.hidden = true;
   state = "ready";
   rhythmMode = false;
   practiceMode = false;
@@ -382,6 +384,12 @@ function getTrack(key) {
 function syncWallet() {
   balance.value = wallet.balance;
   const strings = languages[preferences.language];
+  const holidayCount = wallet.owned.includes("santa") ? 30 : Math.min(30, wallet.progress.santa ?? 0);
+  document.querySelector("#holiday-offer").textContent = strings[wallet.owned.includes("santa") ? "holidayUnlocked" : "holidayOffer"];
+  document.querySelector("#holiday-progress").value = holidayCount;
+  document.querySelector("#holiday-progress").setAttribute("aria-label", strings.santaGoal);
+  document.querySelector("#holiday-count").textContent = holidayCount + " / 30";
+  document.querySelector(".holiday-banner").classList.toggle("holiday-complete", wallet.owned.includes("santa"));
   const days = activeDays(wallet);
   const rank = rankDays.filter(day => days >= day).length - 1;
   const collected = wallet.owned.length + preferences.unlockedSkins.length;
@@ -432,6 +440,11 @@ function useShopItem(id) {
 
 function renderShop() {
   const strings = languages[preferences.language];
+  const preview = document.querySelector("#shop-preview");
+  const previewContext = preview.getContext("2d");
+  previewContext.clearRect(0, 0, preview.width, preview.height);
+  paintBird(previewContext, 180, 90, 2.4, -0.12, 0.15);
+  preview.setAttribute("aria-label", strings.birdPreview);
   shopItems.replaceChildren();
   for (const [type, label] of [["color", "colorGroup"], ["accessory", "accessoryGroup"], ["theme", "themeGroup"], ["trail", "trailGroup"]]) {
     const section = document.createElement("section");
@@ -448,7 +461,7 @@ function renderShop() {
       const owned = wallet.owned.includes(id);
       if (item.goal && !owned) {
         const goal = document.createElement("small");
-        goal.textContent = `${strings[item.goal]} · ${wallet.progress[id] ?? 0} / ${colorGoals[id]}`;
+        goal.textContent = `${strings[item.goal]} · ${wallet.progress[id] ?? 0} / ${item.target ?? colorGoals[id]}`;
         text.append(goal);
       }
       if (!owned && item.day) {
@@ -543,6 +556,7 @@ function rewardPass() {
   let amount = 0;
   let unlocked = false;
   let questAmount = 0;
+  let santaUnlocked = false;
   const reward = dailyDate ? "jade" : "ice";
   const day = runDate;
   const mode = dailyDate ? "daily" : "classic";
@@ -550,7 +564,9 @@ function rewardPass() {
     const cumulative = (current.days[day]?.[mode] ?? 0) + 1;
     const markda = dailyDate ? (cumulative <= 5 ? 1 : 0)
       : cumulative % 5 === 0 ? course.markdaReward : 0;
+    const hadSanta = current.owned.includes("santa");
     const result = updateProgression(current, mode, day, score, markda, !dailyDate && score > best);
+    santaUnlocked = !hadSanta && current.owned.includes("santa");
     amount = result.amount;
     questAmount = result.questAmount + result.weeklyAmount;
     runMarkda += amount + questAmount;
@@ -567,6 +583,10 @@ function rewardPass() {
     return true;
   });
   const strings = languages[preferences.language];
+  if (santaUnlocked) {
+    earnedSkin = "santa";
+    showRewardNotice(`${strings.skinUnlocked} — ${strings.santa}`, "achievement");
+  }
   if (amount) showRewardNotice(`+${amount} ${strings.markda}`, "markda");
   if (questAmount) showRewardNotice(`${strings.questComplete} · +${questAmount} ${strings.markda}`, "achievement");
   if (unlocked) showRewardNotice(`${strings.colorUnlocked} — ${strings[reward]}`, "achievement");
@@ -652,6 +672,7 @@ async function importRhythmFile(file) {
 }
 
 function startMusic(resume = false) {
+  if (maxBuild && !rhythmMode) return;
   const track = rhythmMode ? rhythmTrack : null;
   if (rhythmMode ? !track : !preferences.classicMusic) return;
   const song = rhythmMode ? track : getTrack(preferences.classicTrack);
@@ -987,14 +1008,14 @@ function update() {
   if (state === "playing") spawnObstacles();
 }
 
-function ellipse(x, y, rx, ry, angle, color) {
+function ellipse(x, y, rx, ry, angle, color, ctx = canvas.getContext("2d")) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
   ctx.fill();
 }
 
-function polygon(color, points) {
+function polygon(color, points, ctx = canvas.getContext("2d")) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(...points[0]);
@@ -1017,6 +1038,24 @@ function drawCity(view) {
   }
 }
 
+function drawSnowMountains() {
+  const { width, ground } = settings;
+  for (let layer = 0; layer < 2; layer++) {
+    const spacing = layer ? 184 : 156;
+    const drift = distance * (layer ? .12 : .055) % spacing;
+    for (let i = -1; i < 4; i++) {
+      const x = i * spacing - drift;
+      const peak = (layer ? 330 : 245) + [20, -35, 7, -13][(i + 4) % 4];
+      const summit = x + spacing * .52;
+      polygon(layer ? '#789fb8' : '#a6c5d8', [[x - 55, ground], [summit, peak], [x + spacing + 65, ground]]);
+      polygon(layer ? '#547f9e' : '#87aec8', [[summit, peak], [summit + 22, peak + 105], [x + spacing + 65, ground], [summit + 10, ground]]);
+      polygon('#f4fbff', [[summit - 43, peak + 89], [summit, peak], [summit + 48, peak + 91], [summit + 23, peak + 72], [summit + 12, peak + 87], [summit - 3, peak + 52], [summit - 20, peak + 80]]);
+    }
+  }
+  ellipse(65, ground + 33, 155, 68, -.06, '#d2e7f2');
+  ellipse(width - 25, ground + 37, 190, 65, .08, '#eff9ff');
+}
+
 function drawLandscape(view) {
   const { width, height, ground } = settings;
   const sky = ctx.createLinearGradient(0, 0, 0, ground);
@@ -1035,6 +1074,10 @@ function drawLandscape(view) {
   ellipse(267, 369, 40, 40, 0, view.moon);
   if (preferences.theme === "night") {
     drawCity(view);
+    return;
+  }
+  if (view === landscapes.snow) {
+    drawSnowMountains();
     return;
   }
   for (let index = 0; index < 5; index++) {
@@ -1070,10 +1113,17 @@ function drawRock(x, edge, top, palette) {
     [12, 133], [7, 70]]);
   polygon("#2c1c414f", [[47, 8], [57, 20], [56, 127], [41, 96],
     [45, 56], [38, 33]]);
+  polygon("#e8f7ff", [[0,17],[8,5],[21,0],[42,0],[53,7],[width,17],[49,12],[39,7],[23,7],[11,12]]);
+  for (let i = 0; i < 3; i++) ellipse(15 + i * 15, 23 + (i % 2) * 4, 2, 2.5, 0, ["#ff6d79", "#ffe29a", "#8de6bd"][i]);
   ctx.restore();
 }
 
-function drawSkin(look) {
+const birdEllipse = ellipse;
+const birdPolygon = polygon;
+
+function drawSkin(look, ctx = canvas.getContext("2d")) {
+  const ellipse = (...args) => birdEllipse(...args, ctx);
+  const polygon = (...args) => birdPolygon(...args, ctx);
   switch (preferences.skin) {
     case "aviator":
       polygon("#513852", [[-13, -4], [-8, -11], [2, -13], [12, -10], [14, -5], [6, -7], [-5, -6]]);
@@ -1100,8 +1150,15 @@ function drawSkin(look) {
   }
 }
 
-function drawAccessory() {
-  if (preferences.accessory === "crown") {
+function drawAccessory(ctx = canvas.getContext("2d")) {
+  const ellipse = (...args) => birdEllipse(...args, ctx);
+  const polygon = (...args) => birdPolygon(...args, ctx);
+  if (preferences.accessory === "santa") {
+    polygon("#ca294c", [[-12,-10],[-8,-24],[0,-30],[11,-27],[17,-17],[8,-20],[4,-23],[5,-10]]);
+    polygon("#f05769", [[-9,-12],[-5,-23],[0,-27],[5,-26],[1,-19],[2,-12]]);
+    ellipse(-2, -10, 12, 4, 0, "#fff4e8");
+    ellipse(17, -17, 4.5, 4.5, 0, "#fff4e8");
+  } else if (preferences.accessory === "crown") {
     polygon("#9b5b2f", [[-11, -20], [-5, -16], [0, -23], [5, -16], [11, -20], [8, -9], [-8, -9]]);
     polygon("#ffd361", [[-9, -18], [-4, -14], [0, -20], [5, -14], [9, -18], [7, -11], [-7, -11]]);
     ellipse(0, -14, 1.55, 1.5, 0, "#ea647e");
@@ -1132,8 +1189,16 @@ function drawBird() {
   const angle = falling ? Math.min(1.18, 0.22 + (time - crashAt) * 4.5)
     : idle ? -0.12 : Math.max(-0.35, Math.min(0.85, velocity / 600));
   const wingAngle = falling ? 0.5 : Math.sin(time * (idle ? 9 : 24)) * 0.48;
+  paintBird(ctx, x, y, skinPreview ? 2.65 : 1, angle, wingAngle);
+}
+
+function paintBird(ctx, x, y, scale, angle, wingAngle) {
+  const look = birdColors[preferences.color];
+  const ellipse = (...args) => birdEllipse(...args, ctx);
+  const polygon = (...args) => birdPolygon(...args, ctx);
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(scale, scale);
   if (preferences.trail) {
     const colors = preferences.trail === "rainbow" ? ["#ff7598", "#ffcb68", "#8ff0a2", "#79caff", "#b9a0ff"] : ["#ffdc69", "#ff8655", "#f54265"];
     for (let i = 0; i < 11; i++) {
@@ -1143,7 +1208,6 @@ function drawBird() {
     ctx.globalAlpha = 1;
   }
   ctx.rotate(angle);
-  if (skinPreview) ctx.scale(2.65, 2.65);
   polygon(look.tail, [[-8, 1], [-23, -7], [-20, 1], [-25, 6], [-8, 6]]);
   ellipse(0, 0, 15, 11, -0.1, look.outline);
   ellipse(0, -1, 13.5, 9.5, -0.1, look.body);
@@ -1153,7 +1217,7 @@ function drawBird() {
   ellipse(6, 1, 2.5, 1.4, 0, "#f59088");
   ellipse(-7, 2, 9, 4, wingAngle, look.wing);
   ellipse(-7, 1, 7.5, 2.6, wingAngle, look.feather);
-  drawSkin(look);
+  drawSkin(look, ctx);
   if (preferences.color === "dragon") {
     polygon("#e1b16e", [[-11,-7],[-12,-19],[-4,-9]]);
     polygon("#e1b16e", [[2,-9],[8,-18],[10,-7]]);
@@ -1162,7 +1226,7 @@ function drawBird() {
     ellipse(-4, -4, 3, 1.5, -.25, "#fffbdc");
     ellipse(2, -7, 1.2, 1.2, 0, "#ffffff");
   }
-  drawAccessory();
+  drawAccessory(ctx);
   ctx.restore();
 }
 
@@ -1203,7 +1267,7 @@ function draw() {
     ctx.scale(1 + 2 * shake / width, 1 + 2 * shake / height);
     ctx.translate(-width / 2, -height / 2);
   }
-  const landscape = landscapes[preferences.theme || "canyon"];
+  const landscape = landscapes[preferences.theme || "snow"];
   drawLandscape(landscape);
   for (const { x, center, gap } of obstacles) {
     if (x > width) continue;
@@ -1219,6 +1283,13 @@ function draw() {
   for (let x = -distance % 32; x < width; x += 32) {
     ctx.fillStyle = landscape.marks;
     ctx.fillRect(x, ground + 9, 15, 2);
+  }
+  const snowTime = reducedMotion?.matches ? 0 : time;
+  for (let i = 0; i < 85; i++) {
+    const x = ((i * 97 + snowTime * (5 + i % 4) + Math.sin(snowTime * .7 + i) * 14) % width + width) % width;
+    const y = (i * 53 + snowTime * (18 + i % 7 * 5)) % ground;
+    const r = i % 3 === 0 ? 2.3 : 1.1;
+    ellipse(x, y, r, r, 0, "#edf8ff9c");
   }
   drawBird();
   drawImpact();
@@ -1267,12 +1338,19 @@ function resize() {
 }
 
 game.addEventListener("pointerdown", (event) => {
+  if (maxBuild && event.target.closest(".panel")) return;
   if (event.button === 0 && event.isPrimary && !event.target.closest("button, select, label, input")) act();
 });
 play.addEventListener("click", act);
 for (const [id, url] of Object.entries(communityUrls)) {
   document.getElementById(id).addEventListener("click", () => {
     if (url) {
+      if (maxBuild && window.WebApp?.initData && window.WebApp.openLink) {
+        try {
+          window.WebApp.openLink(url);
+          return;
+        } catch { /* Use browser navigation if the bridge is unavailable. */ }
+      }
       window.open(url, "_blank", "noopener,noreferrer");
       return;
     }
@@ -1354,10 +1432,7 @@ togglePracticeSpeed.addEventListener("click", () => changePracticeSpeed(preferen
 startPractice.addEventListener("click", beginPractice);
 closePractice.addEventListener("click", () => showMenu(playPractice));
 repeatPractice.addEventListener("click", beginPractice);
-leavePractice.addEventListener("click", () => {
-  hud.hidden = true;
-  showMenu(playPractice);
-});
+leavePractice.addEventListener("click", () => showMenu(playPractice));
 openQuests.addEventListener("click", () => {
   state = "quests";
   changeWallet(() => false);
@@ -1392,8 +1467,16 @@ shareRecord.addEventListener("click", async () => {
   const record = dailyDate ? loadDailyBest(dailyDate) : best;
   const mode = dailyDate ? `${strings.dailyCourse} (${dailyDate})` : title;
   const text = `${mode} — ${strings.shareMessage.replace("{record}", record)}`;
-  const url = publicGameUrl || (/^https?:$/.test(location.protocol) && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? location.href : "");
+  const url = publicGameUrl || (!maxBuild && /^https?:$/.test(location.protocol) && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? location.href : "");
   const message = [text, url].filter(Boolean).join("\n");
+  if (maxBuild && window.WebApp?.initData && window.WebApp.shareMaxContent) {
+    try {
+      await window.WebApp.shareMaxContent({ text, link: url });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
   if (navigator.share) {
     try {
       await navigator.share({ title, text, ...(url ? { url } : {}) });
@@ -1407,7 +1490,12 @@ shareRecord.addEventListener("click", async () => {
     shareStatus.textContent = url ? strings.shareCopied : strings.shareCopiedLocal;
     shareStatus.hidden = false;
   } catch {
-    window.prompt(strings.shareCopyPrompt, message);
+    if (maxBuild) {
+      shareStatus.textContent = message;
+      shareStatus.hidden = false;
+    } else {
+      window.prompt(strings.shareCopyPrompt, message);
+    }
   }
 });
 toMenu.addEventListener("click", () => showMenu(play));
@@ -1529,6 +1617,31 @@ document.addEventListener("visibilitychange", () => {
   remainingTime = 0;
 });
 difficultySelect.value = preferences.difficulty;
+if (maxBuild) {
+  for (const option of Array.from(rhythmSong.options)) {
+    if (!["visual", "custom"].includes(option.value)) option.remove();
+  }
+  rhythmSong.value = "visual";
+  classicMusic.closest("label").hidden = true;
+  classicTrack.closest(".settings-field").hidden = true;
+  function connectMaxBackButton() {
+    const back = window.WebApp?.initData && window.WebApp.BackButton;
+    if (!back?.onClick) return;
+    back.onClick(() => {
+      if (menu.hidden) showMenu(play);
+    });
+    const syncBack = () => menu.hidden ? back.show() : back.hide();
+    new MutationObserver(syncBack).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
+    syncBack();
+  }
+  if (window.WebApp) connectMaxBackButton();
+  else if (location.protocol === "https:") {
+    const bridge = document.createElement("script");
+    bridge.src = "https://st.max.ru/js/max-web-app.js";
+    bridge.onload = connectMaxBackButton;
+    document.head.append(bridge);
+  }
+}
 classicMusic.checked = preferences.classicMusic;
 for (const option of rhythmSong.options) {
   if (option.value !== "visual") classicTrack.append(option.cloneNode(true));

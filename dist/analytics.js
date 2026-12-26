@@ -2,7 +2,7 @@
 
 const gameAnalytics = (() => {
   const counter = 115208502;
-  const version = "2026.12.19-tracks";
+  const version = "2026.12.26-newyear";
   const enabled = location.origin === "https://skorokhodovma.github.io" &&
     location.pathname.startsWith("/FlappyBird/");
   let mode = null;

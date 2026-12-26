@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Флеппи Бёрд бай Марк</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="locales.js?v=2026.12.19-music" defer></script>
+  <link rel="stylesheet" href="style.css?v=2026.12.26-shop-winter">
+  <script src="locales.js?v=2026.12.26-shop-winter" defer></script>
   <script src="beat-detection.js" defer></script>
-  <script src="economy.js" defer></script>
-  <script src="analytics.js?v=2026.12.19-tracks" defer></script>
-  <script src="game.js?v=2026.12.19-tracks" defer></script>
+  <script src="economy.js?v=2026.12.26-newyear" defer></script>
+  <script src="analytics.js?v=2026.12.26-newyear" defer></script>
+  <script src="game.js?v=2026.12.26-shop-winter" defer></script>
 </head>
 <body>
   <main class="game" aria-label="Флеппи Бёрд бай Марк">
@@ -42,6 +42,13 @@
     </header>
     <section class="panel menu" id="menu" aria-labelledby="title">
       <h1 id="title"><span data-text="title">Флеппи Бёрд</span><br><span class="title-credit" data-text="credit">бай Марк</span></h1>
+      <aside class="holiday-banner">
+        <strong data-text="holidayTitle"></strong>
+        <span id="holiday-offer"></span>
+        <progress id="holiday-progress" max="30" value="0"></progress>
+        <small id="holiday-count"></small>
+        <small data-text="holidayHint"></small>
+      </aside>
       <p id="player-progress" class="player-progress"></p>
       <div class="menu-actions">
         <button id="play" data-text="play">Играть</button>
@@ -146,6 +153,7 @@
     <section class="menu-sheet" id="shop" aria-labelledby="shop-title" hidden>
       <h2 id="shop-title" data-text="shop">Магазин</h2>
       <p id="shop-progress" class="player-progress"></p>
+      <figure class="shop-preview"><canvas id="shop-preview" width="320" height="150" role="img"></canvas><figcaption data-text="birdPreview"></figcaption></figure>
       <div id="shop-items"></div>
       <button class="sheet-back" id="close-shop" data-text="back">Назад</button>
     </section>

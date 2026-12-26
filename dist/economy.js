@@ -5,6 +5,7 @@ const shopCatalog = {
   sunset: { type: "color", price: 20, day: 3 },
   ice: { type: "color", goal: "iceGoal" },
   jade: { type: "color", goal: "jadeGoal" },
+  santa: { type: "accessory", goal: "santaGoal", target: 30 },
   crown: { type: "accessory", price: 35, day: 4 },
   headphones: { type: "accessory", price: 35, day: 7 },
   night: { type: "theme", price: 55, day: 8 },
@@ -44,7 +45,7 @@ function loadWallet(fallback = { balance: 0, owned: [], rewards: {}, progress: {
         /^(\d{4}-\d{2}-\d{2}:(classic|daily|rhythm|quest-classic|quest-daily|quest-rhythm|weekly)|starter)$/.test(key) &&
         validCount(amount) && amount <= 15)),
       progress: Object.fromEntries(Object.entries(saved.progress ?? {}).filter(([key, value]) =>
-        /^(ice|jade|owl|goldScarf|\d{4}-\d{2}-\d{2}:(classic|daily|rhythm))$/.test(key) && validCount(value))),
+        /^(santa|ice|jade|owl|goldScarf|\d{4}-\d{2}-\d{2}:(classic|daily|rhythm))$/.test(key) && validCount(value))),
       days: Object.fromEntries(Object.entries(saved.days ?? {}).filter(([key, value]) =>
         /^\d{4}-\d{2}-\d{2}$/.test(key) && value && typeof value === "object").map(([key, value]) => [
           key, Object.fromEntries(["classic", "daily", "classicBest", "dailyBest", "rhythm", "goldCount", "record"].map(field =>
@@ -131,6 +132,8 @@ function updateProgression(wallet, mode, date, score, markda = 0, newRecord = fa
     if (score >= 3) day.goldCount++;
   } else {
     day[mode]++;
+    recordProgress(wallet, "santa", (wallet.progress.santa ?? 0) + 1, 30);
+    if (wallet.progress.santa >= 30 && !wallet.owned.includes("santa")) wallet.owned.push("santa");
     day[mode + "Best"] = Math.max(day[mode + "Best"], score);
     if (newRecord) day.record = 1;
   }
